@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/darkroomengineering/lenis@1.1.14/dist/lenis.min.js" defer></script>
 <style>
   :root{
     --ink:#0b0a08;
@@ -24,7 +26,11 @@
     --ease:cubic-bezier(.16,1,.3,1);
   }
   *{margin:0;padding:0;box-sizing:border-box;}
-  html{scroll-behavior:smooth;}
+  html{scroll-behavior:auto;} /* Lenis owns scroll — see JS init */
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+  .lenis.lenis-stopped { overflow: hidden; }
   body{
     font-family:'Outfit',sans-serif;
     background:var(--paper);
@@ -59,21 +65,70 @@
     backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
     border-bottom:1px solid rgba(244,239,228,.1);
   }
-  .nav-logo{
-    display:flex;align-items:center;gap:.7rem;line-height:1;
+  .nav-brand{
+    display:flex;align-items:center;gap:.7rem;text-decoration:none;color:#fff;line-height:1;
+    transition:opacity .3s var(--ease);
   }
-  .nav-logo img{height:32px;width:auto;filter:brightness(0) invert(1);display:block;}
-  .nav-logo .nav-logo-text{display:flex;flex-direction:column;}
-  .nav-logo .nav-logo-text b{font-size:1.05rem;font-weight:700;color:#fff;letter-spacing:-.01em;}
-  .nav-logo span{font-family:'Outfit',sans-serif;font-size:.56rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;opacity:.65;margin-top:.15rem;color:#fff;}
-  .nav-links{display:flex;gap:2.2rem;list-style:none;}
-  .nav-links a{
-    color:#fff;font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;
-    text-decoration:none;font-weight:600;position:relative;padding-bottom:3px;
+  .nav-brand:hover{opacity:.85;}
+  .nav-brand-img{
+    display:flex;align-items:center;position:relative;
   }
-  .nav-links a::after{content:'';position:absolute;left:0;bottom:0;width:0;height:1px;background:#fff;transition:width .35s var(--ease);}
-  .nav-links a:hover::after{width:100%;}
-  .nav-toggle{display:none;background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;}
+  .nav-brand-img img{
+    height:34px;width:auto;filter:brightness(0) invert(1);display:block;
+    transition:filter .35s var(--ease);
+  }
+  .nav-brand-img::after{
+    content:'';position:absolute;inset:-4px;border-radius:50%;
+    background:radial-gradient(circle at center, rgba(199,154,60,.32), transparent 70%);
+    filter:blur(6px);opacity:0;z-index:-1;
+    transition:opacity .4s var(--ease);
+  }
+  .nav-brand:hover .nav-brand-img::after{opacity:1;}
+  .nav-brand-text{
+    display:flex;flex-direction:column;gap:.2rem;
+    padding-left:.75rem;border-left:1px solid rgba(199,154,60,.4);
+  }
+  .nav-brand-text b{
+    font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:700;
+    letter-spacing:-.005em;color:#fff;
+  }
+  .nav-brand-text span{
+    font-family:'Outfit',sans-serif;font-size:.58rem;font-weight:500;
+    letter-spacing:.22em;text-transform:uppercase;opacity:.6;color:var(--gold);
+  }
+
+  .nav-pill{
+    display:flex;align-items:center;gap:.35rem;list-style:none;
+    padding:.42rem .55rem;
+    background:rgba(11,10,8,.42);
+    border:1px solid rgba(244,239,228,.14);
+    border-radius:100px;
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    box-shadow:0 8px 26px -12px rgba(0,0,0,.5);
+  }
+  .nav.scrolled .nav-pill{
+    background:rgba(11,10,8,.58);
+    border-color:rgba(244,239,228,.18);
+  }
+  .nav-pill a{
+    color:#fff;font-size:.72rem;text-transform:uppercase;letter-spacing:.11em;
+    text-decoration:none;font-weight:600;
+    padding:.5rem .95rem;border-radius:100px;position:relative;
+    transition:color .3s var(--ease), background .3s var(--ease);
+  }
+  .nav-pill a:hover{color:var(--gold);background:rgba(244,239,228,.06);}
+  .nav-pill a.active{color:var(--gold);background:rgba(199,154,60,.14);}
+
+  .nav-toggle{
+    display:none;background:rgba(11,10,8,.42);
+    border:1px solid rgba(244,239,228,.14);color:#fff;
+    width:44px;height:44px;border-radius:50%;cursor:pointer;
+    align-items:center;justify-content:center;padding:0;
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    transition:background .3s var(--ease);
+  }
+  .nav-toggle:hover{background:rgba(11,10,8,.62);}
+  .nav-toggle svg{width:20px;height:20px;stroke:#fff;stroke-width:2;fill:none;}
 
   /* ============ HERO ============ */
   .hero{
@@ -270,19 +325,59 @@
     .glow-card::before{transition:none;}
   }
 
-  /* ============ FEATURE GRID ============ */
+  /* ============ FEATURE GRID / STACK ============ */
   .features-grid{
     display:grid;grid-template-columns:repeat(2,1fr);gap:1.3rem;margin-top:3rem;
   }
   .feature-card{
-    border:1px solid var(--line-light);border-radius:1rem;padding:2rem;
-    background:rgba(255,255,255,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    transition:transform .4s var(--ease), border-color .4s var(--ease), background .4s var(--ease);
+    border:1px solid var(--line-light);border-radius:1.2rem;padding:2.2rem;
+    background:rgba(255,255,255,.42);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    transition:transform .5s var(--ease), border-color .5s var(--ease), background .5s var(--ease), box-shadow .5s var(--ease);
   }
-  .feature-card:hover{transform:translateY(-5px);border-color:var(--clay);background:rgba(193,85,42,.1);}
-  .feature-card .num{font-family:'Outfit',sans-serif;font-size:.85rem;color:var(--clay);font-weight:600;margin-bottom:.8rem;display:block;}
-  .feature-card h3{font-size:1.15rem;font-weight:600;margin-bottom:.6rem;font-family:'Outfit',sans-serif;}
-  .feature-card p{font-size:.92rem;line-height:1.6;opacity:.75;font-weight:400;}
+  .feature-card:hover{
+    transform:translateY(-6px);border-color:var(--clay);background:rgba(193,85,42,.12);
+    box-shadow:0 24px 50px -18px rgba(193,85,42,.42), 0 0 28px rgba(199,154,60,.22), inset 0 0 0 1px rgba(199,154,60,.28);
+  }
+  .feature-card .num{
+    font-family:'Outfit',sans-serif;font-size:.85rem;color:var(--clay);
+    font-weight:700;margin-bottom:.9rem;display:inline-block;
+    letter-spacing:.14em;
+    transition:transform .4s var(--ease), color .4s var(--ease), letter-spacing .4s var(--ease);
+  }
+  .feature-card:hover .num{transform:translateX(4px);color:var(--gold);letter-spacing:.2em;}
+  .feature-card h3{
+    font-size:1.2rem;font-weight:600;margin-bottom:.7rem;font-family:'Outfit',sans-serif;
+    transition:color .4s var(--ease);
+  }
+  .feature-card:hover h3{color:var(--clay);}
+  .feature-card p{font-size:.92rem;line-height:1.65;opacity:.75;font-weight:400;}
+
+  /* --- Partner section: sticky heading left, stacked cards right --- */
+  .partner-layout{
+    display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.15fr);
+    gap:clamp(2.5rem,6vw,6rem);align-items:start;
+  }
+  .partner-left{
+    position:sticky;top:8rem;
+    padding-top:.25rem;
+  }
+  .partner-left .eyebrow{margin-bottom:1.4rem;}
+  .partner-left h2.headline{max-width:none;margin-bottom:1.4rem;}
+  .partner-stack{
+    display:flex;flex-direction:column;gap:1.1rem;
+  }
+  .partner-stack .feature-card{
+    opacity:0;transform:translateY(38px);
+    transition:opacity .9s var(--ease), transform .9s var(--ease), border-color .5s var(--ease), background .5s var(--ease), box-shadow .5s var(--ease);
+  }
+  .partner-stack .feature-card.in{opacity:1;transform:translateY(0);}
+  .partner-stack .feature-card:hover{
+    transform:translateY(-6px);
+  }
+  @media (max-width:900px){
+    .partner-layout{grid-template-columns:1fr;gap:2.2rem;}
+    .partner-left{position:static;top:auto;}
+  }
 
   .capabilities{
     margin-top:3rem;padding-top:2.4rem;border-top:1px solid var(--line-light);
@@ -315,51 +410,73 @@
 
   /* ============ SWIPER PRODUCT SLIDER (bigger, clickable cards) ============ */
   .products-swiper{
-    position:relative;padding-bottom:3.4rem;overflow:visible;
+    position:relative;padding-bottom:3.4rem;overflow:hidden;
+    /* small negative margin + equal padding on the inner .swiper lets */
+    /* the glow-card halo bleed a few px without spilling to the viewport */
+    margin:0 -14px;padding-left:14px;padding-right:14px;
   }
-  .products-swiper .swiper{overflow:visible;}
-  .products-swiper .swiper-slide{height:auto;display:flex;}
+  .products-swiper .swiper{overflow:hidden;padding:14px 0;margin:-14px 0;}
+  .products-swiper .swiper-slide{height:auto;display:flex;box-sizing:border-box;}
 
   .peek-card{
     width:100%;border-radius:1.2rem;position:relative;overflow:visible;
     cursor:pointer;display:flex;flex-direction:column;
-    transition:transform .4s var(--ease);
+    transition:transform .5s var(--ease);
   }
-  .peek-card:hover{transform:translateY(-6px);}
+  .peek-card:hover{transform:translateY(-8px);}
   .peek-card-inner{
     border-radius:inherit;overflow:hidden;
     border:1px solid var(--line-light);background:var(--cream);
     display:flex;flex-direction:column;flex:1;
-    transition:border-color .4s var(--ease);
+    transition:border-color .5s var(--ease), box-shadow .5s var(--ease);
+    box-shadow:0 4px 12px -8px rgba(0,0,0,.2);
   }
   .dark .peek-card-inner{border-color:var(--line-dark);background:#141210;}
-  .peek-card:hover .peek-card-inner{border-color:rgba(199,154,60,.55);}
+  .peek-card:hover .peek-card-inner{
+    border-color:rgba(199,154,60,.6);
+    box-shadow:0 32px 60px -22px rgba(0,0,0,.45), 0 0 30px rgba(199,154,60,.25);
+  }
   .peek-card .peek-media{
     width:100%;aspect-ratio:4/5;overflow:hidden;background:#d8cfb8;position:relative;
   }
-  .peek-card .peek-media img{width:100%;height:100%;object-fit:cover;transition:transform .7s var(--ease);}
-  .peek-card:hover .peek-media img{transform:scale(1.08);}
+  .peek-card .peek-media img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease), filter .5s var(--ease);}
+  .peek-card:hover .peek-media img{transform:scale(1.09);filter:saturate(1.2);}
   .peek-card .peek-media::after{
     content:'View';position:absolute;top:1rem;right:1rem;
-    padding:.4rem .8rem;border-radius:50px;
-    background:rgba(11,10,8,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    padding:.45rem .9rem;border-radius:50px;
+    background:rgba(11,10,8,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     color:#fff;font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
-    opacity:0;transform:translateY(-6px);
-    transition:opacity .35s var(--ease), transform .35s var(--ease);
+    opacity:0;transform:translateY(-8px);
+    transition:opacity .4s var(--ease), transform .4s var(--ease), background .4s var(--ease);
   }
-  .peek-card:hover .peek-media::after{opacity:1;transform:translateY(0);}
+  .peek-card:hover .peek-media::after{opacity:1;transform:translateY(0);background:var(--clay);}
   .peek-card .peek-foot{
-    padding:1.2rem 1.3rem 1.4rem;display:flex;align-items:center;justify-content:space-between;gap:.8rem;
+    padding:1.3rem 1.4rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:.8rem;
+    position:relative;
   }
-  .peek-card .peek-foot h4{font-family:'Outfit',sans-serif;font-size:1.05rem;font-weight:700;letter-spacing:-.005em;}
-  .peek-tag{font-size:.66rem;text-transform:uppercase;letter-spacing:.14em;opacity:.55;font-weight:600;margin-top:.25rem;display:block;}
+  .peek-card .peek-foot::before{
+    content:'';position:absolute;left:1.4rem;right:1.4rem;top:0;height:1px;
+    background:linear-gradient(90deg, transparent, rgba(199,154,60,.5), transparent);
+    transform:scaleX(0);transform-origin:left;
+    transition:transform .55s var(--ease);
+  }
+  .peek-card:hover .peek-foot::before{transform:scaleX(1);}
+  .peek-card .peek-foot h4{
+    font-family:'Outfit',sans-serif;font-size:1.05rem;font-weight:700;letter-spacing:-.005em;
+    transition:color .4s var(--ease);
+  }
+  .peek-card:hover .peek-foot h4{color:var(--clay);}
+  .peek-tag{font-size:.66rem;text-transform:uppercase;letter-spacing:.14em;opacity:.55;font-weight:600;margin-top:.3rem;display:block;}
   .peek-arrow{
-    flex-shrink:0;width:36px;height:36px;border-radius:50%;
+    flex-shrink:0;width:38px;height:38px;border-radius:50%;
     display:inline-flex;align-items:center;justify-content:center;
-    background:rgba(193,85,42,.12);color:var(--clay);font-size:1.05rem;
-    transition:background .4s var(--ease), color .4s var(--ease), transform .4s var(--ease);
+    background:rgba(193,85,42,.12);color:var(--clay);font-size:1.1rem;
+    transition:background .4s var(--ease), color .4s var(--ease), transform .4s var(--ease), box-shadow .4s var(--ease);
   }
-  .peek-card:hover .peek-arrow{background:var(--clay);color:#fff;transform:rotate(-45deg);}
+  .peek-card:hover .peek-arrow{
+    background:var(--clay);color:#fff;transform:rotate(-45deg) scale(1.08);
+    box-shadow:0 8px 22px -8px rgba(193,85,42,.6), 0 0 18px rgba(199,154,60,.4);
+  }
 
   /* Swiper pagination */
   .products-swiper .swiper-pagination{position:absolute;bottom:0;left:0;right:0;text-align:center;}
@@ -521,41 +638,6 @@
   }
   .light .dot-overlay,.dim .dot-overlay{color:rgba(11,10,8,.12);}
 
-  /* ============ VIDEO PILL MARQUEE ============ */
-  .pill-marquee{
-    background:var(--ink);padding:2.2rem 0;overflow:hidden;position:relative;
-    border-top:1px solid var(--line-dark);border-bottom:1px solid var(--line-dark);
-  }
-  .pill-track{
-    display:flex;gap:1.1rem;width:max-content;
-    animation:pillScroll 38s linear infinite;
-  }
-  .pill-marquee:hover .pill-track{animation-play-state:paused;}
-  @media (prefers-reduced-motion:reduce){.pill-track{animation:none;}}
-  @keyframes pillScroll{from{transform:translateX(0);}to{transform:translateX(-50%);}}
-
-  .pill-item{
-    flex:0 0 auto;display:flex;align-items:center;
-    border-radius:100px;overflow:hidden;position:relative;
-    height:74px;width:min(70vw,300px);
-    border:1px solid var(--line-dark);
-    background:rgba(244,239,228,.05);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  }
-  .pill-item video{
-    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5;
-  }
-  .pill-item::after{
-    content:'';position:absolute;inset:0;z-index:1;
-    background:linear-gradient(90deg, rgba(11,10,8,.82) 0%, rgba(11,10,8,.18) 38%, rgba(11,10,8,.18) 62%, rgba(11,10,8,.82) 100%);
-  }
-  .pill-item .label-left,.pill-item .label-right{
-    position:relative;z-index:2;font-size:.66rem;font-weight:700;text-transform:uppercase;
-    letter-spacing:.08em;color:var(--cream);padding:0 1.15rem;white-space:nowrap;
-  }
-  .pill-item .label-left{margin-right:auto;}
-  .pill-item .label-right{margin-left:auto;}
-
   /* ============ MADHUBANI PATTERN DIVIDER (3D image scroller strip) ============ */
   .pattern-divider{
     position:relative;height:132px;overflow:hidden;
@@ -622,31 +704,164 @@
     .float-el-about{display:none;}
   }
 
+  /* ============ PARALLAX BREAK (between Madhubani → Handmade) ============ */
+  .parallax-break{
+    position:relative;height:clamp(480px,80vh,780px);
+    overflow:hidden;background:var(--ink);color:var(--cream);
+    isolation:isolate;
+  }
+  .parallax-break-bg{
+    position:absolute;inset:-15% 0 -15% 0;z-index:1;
+    background-size:cover;background-position:center;background-repeat:no-repeat;
+    filter:brightness(.32) contrast(1.05) saturate(1.05);
+    will-change:transform;
+  }
+  .parallax-break-bg::after{
+    content:'';position:absolute;inset:0;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 50%, transparent 30%, rgba(11,10,8,.55) 100%),
+      linear-gradient(180deg, rgba(11,10,8,.4), rgba(11,10,8,.2) 40%, rgba(11,10,8,.6) 100%);
+  }
+  .parallax-break-content{
+    position:relative;z-index:2;height:100%;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:2rem clamp(1.2rem,5vw,4rem);gap:1.4rem;
+  }
+  .parallax-break .p-eyebrow{
+    font-size:.72rem;text-transform:uppercase;letter-spacing:.3em;font-weight:700;
+    color:var(--gold);opacity:0;transform:translateY(10px);
+    transition:opacity .8s var(--ease) .1s, transform .8s var(--ease) .1s;
+  }
+  .parallax-break.in .p-eyebrow{opacity:.85;transform:translateY(0);}
+  .parallax-break h2{
+    font-family:'Outfit',sans-serif;font-weight:300;
+    font-size:clamp(2.4rem,7vw,5.8rem);letter-spacing:-.02em;line-height:1.05;
+    max-width:22ch;
+  }
+  .parallax-break h2 .word{
+    display:inline-block;opacity:0;transform:translateY(28px);
+    transition:opacity .9s var(--ease), transform .9s var(--ease);
+  }
+  .parallax-break.in h2 .word{opacity:1;transform:translateY(0);}
+  .parallax-break h2 .word.accent{
+    background:linear-gradient(120deg, var(--gold), #fff, var(--clay));
+    background-size:220% 100%;background-position:0 50%;
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    font-weight:600;font-style:italic;
+    animation:accentShimmer 6s linear infinite 1s;
+  }
+  @keyframes accentShimmer{0%{background-position:0 50%;}100%{background-position:220% 50%;}}
+  .parallax-break .p-sub{
+    font-size:.82rem;letter-spacing:.2em;text-transform:uppercase;font-weight:600;
+    opacity:0;transform:translateY(10px);color:var(--cream);
+    transition:opacity .8s var(--ease) 1.3s, transform .8s var(--ease) 1.3s;
+    display:flex;align-items:center;gap:.7rem;
+  }
+  .parallax-break.in .p-sub{opacity:.7;transform:translateY(0);}
+  .parallax-break .p-sub .p-line{
+    display:inline-block;width:32px;height:1px;background:currentColor;
+  }
+  @media (prefers-reduced-motion:reduce){
+    .parallax-break-bg{transform:none !important;}
+    .parallax-break h2 .word,.parallax-break .p-eyebrow,.parallax-break .p-sub{
+      opacity:1 !important;transform:none !important;
+    }
+    .parallax-break h2 .word.accent{animation:none;}
+  }
+
+  /* ============ STITCH CURSOR TRAIL (desktop only) ============ */
+  #stitchCanvas{
+    position:fixed;inset:0;pointer-events:none;z-index:2000;
+    /* display toggled in JS — hidden on touch devices */
+  }
+  @media (hover:none),(pointer:coarse){
+    #stitchCanvas{display:none;}
+  }
+
+  /* ============ PIXEL CURSOR TRAIL (scoped to parallax break) ============ */
+  .pixel-trail-canvas{
+    position:absolute;inset:0;z-index:3;pointer-events:none;
+    mix-blend-mode:screen;
+  }
+  @media (hover:none),(pointer:coarse){
+    .pixel-trail-canvas{display:none;}
+  }
+
   /* ============ RESPONSIVE ============ */
   @media (max-width:860px){
-    .nav-links{
-      position:fixed;top:0;right:0;height:100vh;width:78vw;max-width:340px;
-      background:var(--ink);flex-direction:column;justify-content:center;align-items:flex-start;
-      padding:2rem;gap:1.6rem;transform:translateX(100%);transition:transform .5s var(--ease);
-      mix-blend-mode:normal;
+    .nav{padding:1rem 1.2rem;}
+    .nav-brand-img img{height:26px;}
+    .nav-brand-text{padding-left:.6rem;}
+    .nav-brand-text b{font-size:.78rem;}
+    .nav-brand-text span{font-size:.5rem;letter-spacing:.18em;}
+    .nav-pill{
+      position:fixed;top:50%;right:0;transform:translate(100%,-50%);
+      flex-direction:column;align-items:stretch;gap:.4rem;
+      width:82vw;max-width:340px;
+      padding:1.4rem 1.2rem;border-radius:1.4rem 0 0 1.4rem;
+      background:rgba(11,10,8,.94);border-color:rgba(244,239,228,.14);
+      box-shadow:-30px 0 60px rgba(0,0,0,.4);
+      transition:transform .55s var(--ease);
     }
-    .nav-links.open{transform:translateX(0);}
-    .nav-toggle{display:block;}
+    .nav-pill.open{transform:translate(0,-50%);}
+    .nav-pill a{
+      padding:.9rem 1.1rem;font-size:.82rem;letter-spacing:.14em;
+      border-radius:100px;
+    }
+    .nav-toggle{display:inline-flex;}
     .quote-panel,.split{grid-template-columns:1fr;}
-    .process-pill{width:150px;height:74px;}
-    .process-stage{height:260vh;}
-    .process-row{gap:.6rem;}
     .split.reverse .split-media,.split.reverse .split-copy{order:0;}
     .split-media{margin-bottom:1rem;}
     .features-grid{grid-template-columns:1fr;}
     .contact-grid{grid-template-columns:1fr;}
-    .pill-item{height:60px;width:min(78vw,240px);}
-    .pill-item .label-left,.pill-item .label-right{font-size:.58rem;padding:0 .85rem;}
     .grid-overlay{background-size:38px 38px;}
     .dot-overlay{background-size:22px 22px;}
-  }
-  @media (max-width:480px){
-    .pill-item{height:52px;width:min(84vw,210px);}
+
+    /* MOBILE VIDEO SECTION FIX — disable sticky scroll-scrub, show as normal video */
+    .process-stage{
+      height:auto !important;
+      padding:3rem 1.2rem;
+    }
+    .process-stage-inner{
+      position:static;
+      height:auto;
+      padding:0;
+    }
+    .process-row{
+      flex-direction:column;
+      height:auto;
+      padding:0;
+      gap:1.2rem;
+      text-align:center;
+    }
+    .process-pill{
+      width:100% !important;
+      max-width:520px;
+      height:auto !important;
+      aspect-ratio:16/9 !important;
+      border-radius:1rem !important;
+      margin:0 auto;
+    }
+    .process-pill video{
+      position:relative;
+    }
+    .process-label{
+      opacity:1 !important;
+      transform:none !important;
+      font-size:1.4rem !important;
+      text-align:center;
+      padding:0 1rem;
+    }
+    .process-hint{display:none;}
+
+    /* PARALLAX BREAK on mobile — shorter, tighter type */
+    .parallax-break{height:clamp(360px,60vh,540px);}
+    .parallax-break h2{font-size:clamp(1.9rem,7vw,2.6rem);max-width:16ch;}
+    .parallax-break .p-sub{font-size:.7rem;}
+
+    /* PRODUCTS SLIDER on mobile — tighter side padding, smaller bleed */
+    .products-swiper{margin:0 -8px;padding-left:8px;padding-right:8px;}
+    .products-swiper .swiper{padding:8px 0;margin:-8px 0;}
   }
 </style>
 </head>
@@ -654,19 +869,24 @@
 
 <!-- ============ NAV ============ -->
 <nav class="nav" id="siteNav">
-  <div class="nav-logo">
-    <img src="https://anubhavngo.in/wp-content/uploads/2025/07/Group-5-scaled.png" alt="Anubhav NGO">
-    <div class="nav-logo-text"><b>Project Hunar</b><span>Anubhav NGO</span></div>
-  </div>
-  <ul class="nav-links" id="navLinks">
-    <li><a href="#about">About</a></li>
-    <li><a href="#craft">Craft</a></li>
-    <li><a href="#madhubani">Madhubani</a></li>
-    <li><a href="#handmade">Handmade</a></li>
-    <li><a href="#partner">Partner</a></li>
-    <li><a href="#contact">Contact</a></li>
-  </ul>
-  <button class="nav-toggle" id="navToggle" aria-label="Menu">☰</button>
+  <a href="#" class="nav-brand" aria-label="Project Hunar — home">
+    <span class="nav-brand-img"><img src="https://anubhavngo.in/wp-content/uploads/2025/07/Group-5-scaled.png" alt="Anubhav NGO"></span>
+    <span class="nav-brand-text">
+      <b>Project Hunar</b>
+      <span>by Anubhav</span>
+    </span>
+  </a>
+  <nav class="nav-pill" id="navPill" aria-label="Primary">
+    <a href="#about">About</a>
+    <a href="#craft">Craft</a>
+    <a href="#madhubani">Madhubani</a>
+    <a href="#handmade">Handmade</a>
+    <a href="#partner">Partner</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <button class="nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"/></svg>
+  </button>
 </nav>
 
 <!-- ============ HERO ============ -->
@@ -686,11 +906,6 @@
   <div class="scroll-cue"><span>Scroll</span><span class="scroll-cue-line"></span></div>
 </section>
 
-<!-- ============ VIDEO PILL MARQUEE ============ -->
-<!-- <div class="pill-marquee" aria-hidden="true">
-  <div class="pill-track" id="pillTrack"></div>
-</div> -->
-
 <!-- ============ ABOUT (full-width text) ============ -->
 <section class="light" id="about">
   <div class="grid-overlay"></div>
@@ -708,27 +923,18 @@
   </div>
 </section>
 
-<!-- ============ WHAT IS PROJECT HUNAR (scroll-scrubbed video) ============ -->
-<!-- <section class="dark" id="what-is-hunar" style="padding-bottom:0;">
-  <div class="dot-overlay"></div>
-  <div class="stage-intro reveal">
-    <p class="eyebrow" style="justify-content:center;">In Their Own Words</p>
-    <h2 class="headline" style="max-width:none;margin:0 auto;">What is Project Hunar?</h2>
-    <p class="body-text">A social enterprise of Anubhav NGO, told by the women who build it — scroll to watch.</p>
-  </div>
-</section> -->
-
+<!-- ============ WHAT IS PROJECT HUNAR — scroll-scrubbed video ============ -->
 <div class="process-stage" id="processStage">
   <div class="process-stage-inner">
     <div class="process-row" id="processRow">
-      <span class="process-label" id="labelLeft">What is </span>
+      <span class="process-label" id="labelLeft">What is</span>
       <div class="process-pill" id="processPill">
         <video id="hunarVideo" muted autoplay loop playsinline preload="metadata">
           <source src="Images/video/Project Hunar is Anubhav NGOs answer to a simple question- what happens when a woman is given a.mp4" type="video/mp4">
           Your browser does not support embedded video.
         </video>
       </div>
-      <span class="process-label" id="labelRight">iProject Hunar?</span>
+      <span class="process-label" id="labelRight">Project Hunar?</span>
     </div>
     <div class="process-hint" id="processHint"><span>Keep scrolling</span><span class="scroll-cue-line"></span></div>
   </div>
@@ -762,29 +968,33 @@
     <img src="Images/elements/thread-spool.png" alt="">
   </div>
   <div class="wrap">
-    <p class="eyebrow">03 — Why Partner With Us</p>
-    <h2 class="headline" style="max-width:26ch;">We know there are many places you can source products from. Here is why Project Hunar is worth a closer look.</h2>
-
-    <div class="features-grid">
-      <div class="feature-card glow-card reveal">
-        <span class="num">01</span>
-        <h3>We work with small businesses too</h3>
-        <p>Most production houses have minimum order quantities that put them out of reach for smaller brands. We accept orders starting from as few as 25 pieces — you should not have to order more than you need just to get something made well.</p>
+    <div class="partner-layout">
+      <div class="partner-left reveal">
+        <p class="eyebrow">03 — Why Partner With Us</p>
+        <h2 class="headline">We know there are many places you can source products from.</h2>
+        <p class="body-text">Here is why Project Hunar is worth a closer look — four reasons your procurement team, your CSR lead, and the artisans behind every piece will all thank you for.</p>
       </div>
-      <div class="feature-card glow-card reveal">
-        <span class="num">02</span>
-        <h3>Every order is customisable</h3>
-        <p>Whether you need a specific size, colour, fabric, print, or branding element, we work with you to get it right — end-to-end customisation, from concept to finished product.</p>
-      </div>
-      <div class="feature-card glow-card reveal">
-        <span class="num">03</span>
-        <h3>You are buying more than a product</h3>
-        <p>There are no middlemen. The work is done by the women we train, supervised by our masterji, and delivered with the same care they put into every piece.</p>
-      </div>
-      <div class="feature-card glow-card reveal">
-        <span class="num">04</span>
-        <h3>80G tax exempt</h3>
-        <p>For organisations aligning procurement with CSR goals, partnering with us offers tax benefits. Every rupee spent here is documented, transparent, and accountable.</p>
+      <div class="partner-stack">
+        <div class="feature-card glow-card">
+          <span class="num">01</span>
+          <h3>We work with small businesses too</h3>
+          <p>Most production houses have minimum order quantities that put them out of reach for smaller brands. We accept orders starting from as few as 25 pieces — you should not have to order more than you need just to get something made well.</p>
+        </div>
+        <div class="feature-card glow-card">
+          <span class="num">02</span>
+          <h3>Every order is customisable</h3>
+          <p>Whether you need a specific size, colour, fabric, print, or branding element, we work with you to get it right — end-to-end customisation, from concept to finished product.</p>
+        </div>
+        <div class="feature-card glow-card">
+          <span class="num">03</span>
+          <h3>You are buying more than a product</h3>
+          <p>There are no middlemen. The work is done by the women we train, supervised by our masterji, and delivered with the same care they put into every piece.</p>
+        </div>
+        <div class="feature-card glow-card">
+          <span class="num">04</span>
+          <h3>80G tax exempt</h3>
+          <p>For organisations aligning procurement with CSR goals, partnering with us offers tax benefits. Every rupee spent here is documented, transparent, and accountable.</p>
+        </div>
       </div>
     </div>
 
@@ -812,6 +1022,9 @@
 <!-- ============ MADHUBANI COLLECTION (peek slider) ============ -->
 <section class="dark" id="madhubani">
   <div class="dot-overlay"></div>
+  <div class="float-el spin" data-speed="0.15" style="top:8%;left:5%;width:88px;--tilt:-6deg;">
+    <img src="Images/elements/shirt.png" alt="">
+  </div>
   <div class="wrap">
     <p class="eyebrow">04 — Madhubani Collection</p>
     <h2 class="headline" style="max-width:26ch;">There is an art form that has survived centuries in the villages of Bihar's Mithila region.</h2>
@@ -840,9 +1053,25 @@
   </div>
 </section>
 
+<!-- ============ PARALLAX BREAK — between Madhubani → Handmade ============ -->
+<section class="parallax-break" id="parallaxBreak" aria-label="Interlude">
+  <div class="parallax-break-bg" id="parallaxBreakBg"
+       style="background-image:url('Images/Moubani painting/Mithila Painting on Saree.png');"></div>
+  <div class="parallax-break-content">
+    <p class="p-eyebrow">A pause between craft and craft</p>
+    <h2 data-split-words>
+      Every thread carries <span class="accent">a life.</span>
+    </h2>
+    <p class="p-sub"><span class="p-line"></span> Scroll for what comes next <span class="p-line"></span></p>
+  </div>
+</section>
+
 <!-- ============ HANDMADE COLLECTION (peek slider) ============ -->
 <section class="light" id="handmade">
   <div class="grid-overlay"></div>
+  <div class="float-el" data-speed="0.13" style="top:6%;right:5%;width:96px;--tilt:8deg;">
+    <img src="Images/elements/pouch.png" alt="">
+  </div>
   <div class="wrap">
     <p class="eyebrow">05 — Quilted &amp; Handmade Collection</p>
     <h2 class="headline" style="max-width:26ch;">Not everything that is handmade announces itself loudly. Some things are quietly, consistently beautiful.</h2>
@@ -901,6 +1130,9 @@
 <!-- ============ CORPORATE GIFTING ============ -->
 <section class="light" id="corporate">
   <div class="grid-overlay"></div>
+  <div class="float-el" data-speed="0.14" style="top:8%;left:5%;width:100px;--tilt:-7deg;">
+    <img src="Images/elements/coffe mug.png" alt="">
+  </div>
   <div class="wrap split reverse">
     <div class="split-copy reveal">
       <p class="eyebrow">07 — Corporate Gifting</p>
@@ -1006,15 +1238,40 @@
    1. NAV — scroll state + mobile toggle
    ============================================================ */
 const siteNav = document.getElementById('siteNav');
-const navLinks = document.getElementById('navLinks');
+const navPill = document.getElementById('navPill');
 const navToggle = document.getElementById('navToggle');
 
 window.addEventListener('scroll', () => {
   siteNav.classList.toggle('scrolled', window.scrollY > 40);
 }, { passive: true });
 
-navToggle.addEventListener('click', () => navLinks.classList.toggle('open'));
-navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navLinks.classList.remove('open')));
+navToggle.addEventListener('click', () => {
+  const open = navPill.classList.toggle('open');
+  navToggle.setAttribute('aria-expanded', open);
+});
+navPill.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+  navPill.classList.remove('open');
+  navToggle.setAttribute('aria-expanded', 'false');
+}));
+
+// Active-section highlight for the pill nav
+const sectionsForNav = ['about','craft','madhubani','handmade','partner','contact']
+  .map(id => document.getElementById(id)).filter(Boolean);
+const navLinkMap = {};
+navPill.querySelectorAll('a').forEach(a => {
+  const id = a.getAttribute('href').replace('#','');
+  navLinkMap[id] = a;
+});
+const activeObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      Object.values(navLinkMap).forEach(link => link.classList.remove('active'));
+      const link = navLinkMap[e.target.id];
+      if (link) link.classList.add('active');
+    }
+  });
+}, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+sectionsForNav.forEach(s => activeObserver.observe(s));
 
 /* ============================================================
    2. REVEAL ON SCROLL
@@ -1026,11 +1283,7 @@ const revealObserver = new IntersectionObserver((entries) => {
 revealEls.forEach(el => revealObserver.observe(el));
 
 /* ============================================================
-   2b. FLOATING 3D ELEMENTS — parallax on scroll
-   Each .float-el carries a data-speed multiplier. As the page
-   scrolls, every element drifts vertically at its own fraction
-   of the scroll distance (elements only render >860px — see CSS
-   — so this loop is a no-op on touch/mobile widths).
+   2b. FLOATING 3D ELEMENTS — parallax on scroll (desktop only)
    ============================================================ */
 const floatEls = Array.from(document.querySelectorAll('.float-el'));
 
@@ -1055,15 +1308,11 @@ if (floatEls.length && window.innerWidth > 860) {
 }
 
 /* ============================================================
-   3. "SEE OUR CRAFT IN ACTION" — pill-to-banner scroll scrub
-   Pattern: a small rounded video pill sits centred between two
-   flanking labels ("See Our Craft" / "in Action"). As the stage
-   scrolls underneath a sticky-pinned row, the pill's width/height
-   grow (flexbox naturally pushes the labels apart as it widens)
-   while its border-radius shrinks from a full pill to a soft
-   rectangle and the labels fade out — ending as a large banner
-   video. object-fit:cover on the <video> guarantees the footage
-   is always cropped, never stretched, at every size in between.
+   3. "WHAT IS PROJECT HUNAR" — pill-to-banner scroll scrub
+   Desktop only. On mobile (<=860px), the sticky/tall stage
+   dominates scroll (was 260vh — the "over scroll" issue), so
+   we bail early and just enable native video controls; CSS
+   overrides handle layout so it renders as a plain video block.
    ============================================================ */
 const processStage = document.getElementById('processStage');
 const processPill = document.getElementById('processPill');
@@ -1072,20 +1321,22 @@ const labelRight = document.getElementById('labelRight');
 const processHint = document.getElementById('processHint');
 const hunarVideo = document.getElementById('hunarVideo');
 
-const PILL_MIN = { w: 230, h: 100, mobileW: 150, mobileH: 74 };
+const IS_MOBILE_STAGE = () => window.innerWidth <= 860;
+const PILL_MIN = { w: 230, h: 100 };
 const PILL_RADIUS = { min: 100, max: 28 };
-
-function getPillMin() {
-  return window.innerWidth <= 860
-    ? { w: PILL_MIN.mobileW, h: PILL_MIN.mobileH }
-    : { w: PILL_MIN.w, h: PILL_MIN.h };
-}
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function lerp(a, b, t) { return a + (b - a) * t; }
 
 function updateProcessStage() {
   if (!processStage || !processPill) return;
+  if (IS_MOBILE_STAGE()) {
+    // Mobile: layout handled by CSS media query; just show controls
+    if (hunarVideo && !hunarVideo.hasAttribute('controls')) {
+      hunarVideo.setAttribute('controls', '');
+    }
+    return;
+  }
   const rect = processStage.getBoundingClientRect();
   const vh = window.innerHeight;
   const scrollableDistance = rect.height - vh;
@@ -1093,12 +1344,11 @@ function updateProcessStage() {
   progress = Math.min(Math.max(progress, 0), 1);
   const eased = easeOutCubic(progress);
 
-  const min = getPillMin();
   const maxW = Math.min(window.innerWidth * 0.92, 1200);
   const maxH = vh * 0.66;
 
-  const width = lerp(min.w, maxW, eased);
-  const height = lerp(min.h, maxH, eased);
+  const width = lerp(PILL_MIN.w, maxW, eased);
+  const height = lerp(PILL_MIN.h, maxH, eased);
   const radius = lerp(PILL_RADIUS.min, PILL_RADIUS.max, eased);
 
   processPill.style.width = width + 'px';
@@ -1117,7 +1367,6 @@ function updateProcessStage() {
   }
   if (processHint) processHint.style.opacity = progress > 0.06 ? '0' : '.7';
 
-  // native controls only once the pill has grown into a real video frame
   if (hunarVideo) {
     if (progress > 0.45) hunarVideo.setAttribute('controls', '');
     else hunarVideo.removeAttribute('controls');
@@ -1136,49 +1385,14 @@ window.addEventListener('resize', updateProcessStage);
 updateProcessStage();
 
 /* ============================================================
-   3b. VIDEO PILL MARQUEE — infinite scrolling row of rounded
-   video capsules, each with a left/right label pair drawn from
-   the brochure. List is duplicated once so the CSS loop
-   (translateX 0 -> -50%) is seamless.
-   ============================================================ */
-const pillPairs = [
-  { left: "Hand-Painted", right: "Not Printed" },
-  { left: "Stitched By Hand", right: "Piece By Piece" },
-  { left: "See The Process", right: "In Action" },
-  { left: "25 Pieces Minimum", right: "No Middlemen" },
-  { left: "Madhubani Art", right: "Motif By Motif" },
-  { left: "Every Order", right: "Sustains A Livelihood" }
-];
-const VIDEO_SRC = "Images/video/Project Hunar is Anubhav NGOs answer to a simple question- what happens when a woman is given a.mp4";
-
-function buildPill(pair) {
-  return `
-    <div class="pill-item">
-      <video autoplay muted loop playsinline src="${VIDEO_SRC}"></video>
-      <span class="label-left">${pair.left}</span>
-      <span class="label-right">${pair.right}</span>
-    </div>
-  `;
-}
-
-const pillTrack = document.getElementById('pillTrack');
-if (pillTrack) {
-  const doubled = [...pillPairs, ...pillPairs];
-  pillTrack.innerHTML = doubled.map(buildPill).join('');
-}
-
-/* ============================================================
-   3c. PATTERN DIVIDER CHIP SCROLLERS — small round "floating"
-   product thumbnails scrolling across the Madhubani-motif strips
-   that separate major sections. Each track gets its own curated
-   image set so the divider previews what's coming next.
+   3c. PATTERN DIVIDER CHIP SCROLLERS
    ============================================================ */
 function buildChips(paths) {
   const doubled = [...paths, ...paths];
   return doubled.map(src => `<div class="chip"><img src="${src}" alt="" loading="lazy"></div>`).join('');
 }
 
-const chipSet1 = [ // Partner -> Madhubani: teases the art collection
+const chipSet1 = [
   "Images/elements/thread-spool.png",
   "Images/Moubani painting/Mithila Painting on Saree.png",
   "Images/elements/needle-thread.png",
@@ -1186,7 +1400,7 @@ const chipSet1 = [ // Partner -> Madhubani: teases the art collection
   "Images/Moubani painting/Mithila Painting on Wall Board.png",
   "Images/Moubani painting/Mithila Painting on Pen stand.png"
 ];
-const chipSet2 = [ // Handmade -> Startups: teases the handcrafted range
+const chipSet2 = [
   "Images/Hand creafted /Crochet Sunflower in a pot.png",
   "Images/elements/needle-thread.png",
   "Images/Hand creafted /Quilted Peach Floral tote Bag.png",
@@ -1194,7 +1408,7 @@ const chipSet2 = [ // Handmade -> Startups: teases the handcrafted range
   "Images/elements/thread-spool.png",
   "Images/Hand creafted /Crochet Purple Tulip in a Pot.png"
 ];
-const chipSet3 = [ // Corporate -> Custom Orders: mixed showcase
+const chipSet3 = [
   "Images/Moubani painting/Mithila Painting on Saree-1.png",
   "Images/Hand creafted /Quilted sage green floral cosmetic pouch.png",
   "Images/elements/thread-spool.png",
@@ -1262,12 +1476,9 @@ document.querySelector('#madhubani-swiper .swiper-wrapper').innerHTML = buildSli
 document.querySelector('#handmade-swiper .swiper-wrapper').innerHTML = buildSlides(handmadeItems, 'handmade');
 
 /* ============================================================
-   5. SWIPER INITIALISATION
-   Swiper handles the responsive slidesPerView calculation,
-   drag/swipe momentum, keyboard, mousewheel, infinite loop
-   and pagination bullets. Breakpoints below show progressively
-   more cards as the viewport widens. Nav arrows re-use the
-   existing header buttons via querySelector strings.
+   5. SWIPER INITIALISATION — autoplay + safe click (preventClicks
+   off so a tap on a card always reaches the lightbox handler,
+   even at the tail-end of a small drag).
    ============================================================ */
 function initProductSwiper(rootId, controlKey) {
   return new Swiper(`#${rootId} .swiper`, {
@@ -1275,7 +1486,15 @@ function initProductSwiper(rootId, controlKey) {
     spaceBetween: 18,
     loop: true,
     grabCursor: true,
+    watchOverflow: true,
+    preventClicks: false,
+    preventClicksPropagation: false,
     keyboard: { enabled: true, onlyInViewport: true },
+    autoplay: {
+      delay: 3800,
+      disableOnInteraction: false,
+      pauseOnMouseEnter: true,
+    },
     navigation: {
       nextEl: `[data-slider="${controlKey}"][data-dir="next"]`,
       prevEl: `[data-slider="${controlKey}"][data-dir="prev"]`,
@@ -1296,25 +1515,17 @@ function initProductSwiper(rootId, controlKey) {
   });
 }
 
-// Wait for Swiper to be defined (loaded via CDN with defer)
 function whenSwiperReady(cb) {
   if (typeof Swiper !== 'undefined') return cb();
   const t = setInterval(() => {
     if (typeof Swiper !== 'undefined') { clearInterval(t); cb(); }
   }, 40);
 }
-whenSwiperReady(() => {
-  initProductSwiper('madhubani-swiper', 'madhubani');
-  initProductSwiper('handmade-swiper',  'handmade');
-});
 
 /* ============================================================
-   6. LIGHTBOX
-   Any element with [data-lb-open] opens the shared modal.
-   The card's data-collection + data-idx look up the right image
-   set, so prev/next navigation walks that whole collection —
-   not just the one the user clicked. Closes on backdrop click,
-   the × button, and the ESC key; locks body scroll while open.
+   6. LIGHTBOX — direct binding (reliable on mobile & Swiper
+   clones) plus a delegation fallback. Close/nav bound directly
+   to their buttons. ESC + arrow keys.
    ============================================================ */
 const collectionMap = { madhubani: madhubaniItems, handmade: handmadeItems };
 const collectionLabel = { madhubani: 'Madhubani Collection', handmade: 'Quilted & Handmade Collection' };
@@ -1330,6 +1541,7 @@ let lbCurrentIdx    = 0;
 let lbCurrentCollection = '';
 
 function openLightbox(collection, idx) {
+  if (!lightbox) return;
   lbCurrentCollection = collection;
   lbCurrentSet = collectionMap[collection] || [];
   lbCurrentIdx = idx;
@@ -1338,13 +1550,12 @@ function openLightbox(collection, idx) {
   lightbox.setAttribute('aria-hidden', 'false');
   document.body.classList.add('lb-open');
 }
-
 function closeLightbox() {
+  if (!lightbox) return;
   lightbox.classList.remove('open');
   lightbox.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('lb-open');
 }
-
 function renderLightbox() {
   const item = lbCurrentSet[lbCurrentIdx];
   if (!item) return;
@@ -1355,33 +1566,394 @@ function renderLightbox() {
   lbIndex.textContent = lbCurrentIdx + 1;
   lbTotal.textContent = lbCurrentSet.length;
 }
-
 function lbStep(dir) {
   if (!lbCurrentSet.length) return;
   lbCurrentIdx = (lbCurrentIdx + dir + lbCurrentSet.length) % lbCurrentSet.length;
   renderLightbox();
 }
 
-document.addEventListener('click', (e) => {
-  const opener = e.target.closest('[data-lb-open]');
-  if (opener) {
-    e.preventDefault();
-    openLightbox(opener.dataset.collection, parseInt(opener.dataset.idx, 10) || 0);
-    return;
-  }
-  if (e.target.closest('[data-lb-close]')) { closeLightbox(); return; }
-  const nav = e.target.closest('[data-lb-nav]');
-  if (nav && lightbox.classList.contains('open')) {
-    lbStep(nav.dataset.lbNav === 'next' ? 1 : -1);
-  }
-});
+// Direct binding — the reliable path (guarded against re-binds
+// after Swiper clones or slide changes).
+function bindLightboxCards() {
+  document.querySelectorAll('[data-lb-open]').forEach(el => {
+    if (el._lbBound) return;
+    el._lbBound = true;
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openLightbox(el.dataset.collection, parseInt(el.dataset.idx, 10) || 0);
+    });
+  });
+}
 
+document.querySelectorAll('[data-lb-close]').forEach(el => {
+  el.addEventListener('click', (e) => { e.preventDefault(); closeLightbox(); });
+});
+document.querySelectorAll('[data-lb-nav]').forEach(el => {
+  el.addEventListener('click', (e) => {
+    e.preventDefault();
+    lbStep(el.dataset.lbNav === 'next' ? 1 : -1);
+  });
+});
 document.addEventListener('keydown', (e) => {
-  if (!lightbox.classList.contains('open')) return;
+  if (!lightbox || !lightbox.classList.contains('open')) return;
   if (e.key === 'Escape') closeLightbox();
   else if (e.key === 'ArrowRight') lbStep(1);
   else if (e.key === 'ArrowLeft')  lbStep(-1);
 });
+
+bindLightboxCards();
+whenSwiperReady(() => {
+  const s1 = initProductSwiper('madhubani-swiper', 'madhubani');
+  const s2 = initProductSwiper('handmade-swiper',  'handmade');
+  bindLightboxCards();
+  s1.on('slideChangeTransitionEnd', bindLightboxCards);
+  s2.on('slideChangeTransitionEnd', bindLightboxCards);
+});
+
+/* ============================================================
+   7. PARALLAX BREAK SECTION
+   Splits the headline into <span class="word"> pieces so each
+   can stagger-fade in when the section enters view. Background
+   image translates at a fraction of scroll speed for depth.
+   ============================================================ */
+document.querySelectorAll('[data-split-words]').forEach(h => {
+  // Preserve any inline <span class="accent"> already in the markup
+  // by walking child nodes instead of blowing away innerHTML.
+  const frag = document.createDocumentFragment();
+  Array.from(h.childNodes).forEach(node => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const words = node.textContent.split(/(\s+)/);
+      words.forEach(w => {
+        if (/^\s+$/.test(w)) {
+          frag.appendChild(document.createTextNode(w));
+        } else if (w.length) {
+          const span = document.createElement('span');
+          span.className = 'word';
+          span.textContent = w;
+          frag.appendChild(span);
+        }
+      });
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      // Existing inline element (like .accent) — treat whole element as one "word"
+      node.classList.add('word');
+      frag.appendChild(node);
+    }
+  });
+  h.innerHTML = '';
+  h.appendChild(frag);
+  // Stagger each word
+  h.querySelectorAll('.word').forEach((w, i) => {
+    w.style.transitionDelay = (0.25 + i * 0.11) + 's';
+  });
+});
+
+const parallaxBreak = document.getElementById('parallaxBreak');
+const parallaxBreakBg = document.getElementById('parallaxBreakBg');
+
+if (parallaxBreak) {
+  const breakObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) parallaxBreak.classList.add('in'); });
+  }, { threshold: 0.25 });
+  breakObserver.observe(parallaxBreak);
+}
+
+function updateParallaxBreak() {
+  if (!parallaxBreak || !parallaxBreakBg) return;
+  const rect = parallaxBreak.getBoundingClientRect();
+  const vh = window.innerHeight;
+  // Only animate when in/near viewport
+  if (rect.bottom < -100 || rect.top > vh + 100) return;
+  // Progress: 0 when section top hits bottom of viewport, 1 when section bottom hits top
+  const total = rect.height + vh;
+  const p = 1 - ((rect.top + rect.height) / total);
+  const offset = (p - 0.5) * 120; // -60 to +60px drift
+  parallaxBreakBg.style.transform = `translate3d(0, ${offset}px, 0)`;
+}
+
+let breakTicking = false;
+window.addEventListener('scroll', () => {
+  if (!breakTicking) {
+    requestAnimationFrame(() => { updateParallaxBreak(); breakTicking = false; });
+    breakTicking = true;
+  }
+}, { passive: true });
+window.addEventListener('resize', updateParallaxBreak);
+updateParallaxBreak();
+
+/* ============================================================
+   7b. PARTNER CARD STACK — stagger-in as each enters view
+   ============================================================ */
+const partnerCards = document.querySelectorAll('.partner-stack .feature-card');
+if (partnerCards.length) {
+  const partnerObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        partnerObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  partnerCards.forEach((card, i) => {
+    card.style.transitionDelay = (i * 0.08) + 's';
+    partnerObserver.observe(card);
+  });
+}
+
+/* ============================================================
+   7c. LENIS SMOOTH SCROLL
+   Butter-smooth page scroll — replaces the native scroll motion
+   with an interpolated one. Anchor links (#about etc.) route
+   through lenis.scrollTo so they animate consistently.
+   Respects prefers-reduced-motion (bails out to native scroll).
+   ============================================================ */
+(function initLenis() {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced || typeof Lenis === 'undefined') return;
+
+  const lenis = new Lenis({
+    duration: 1.15,
+    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    smoothWheel: true,
+    smoothTouch: false, // native touch scroll on mobile (better UX)
+  });
+  window.__lenis = lenis;
+
+  function raf(time) {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+
+  // Route in-page anchor links through Lenis for smooth scrolling
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', (e) => {
+      const href = link.getAttribute('href');
+      if (!href || href === '#') return;
+      const target = document.querySelector(href);
+      if (!target) return;
+      e.preventDefault();
+      lenis.scrollTo(target, { offset: -80, duration: 1.3 });
+    });
+  });
+})();
+
+/* ============================================================
+   8. STITCH CURSOR TRAIL
+   Canvas overlay that draws small perpendicular "stitch" dashes
+   along the mouse path. Each stitch fades out over ~1.4s.
+   Skipped on touch devices (see CSS media query on #stitchCanvas)
+   and on prefers-reduced-motion.
+   ============================================================ */
+(function initStitchCursor() {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isTouch = matchMedia('(hover: none), (pointer: coarse)').matches;
+  if (prefersReduced || isTouch) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.id = 'stitchCanvas';
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function sizeCanvas() {
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sizeCanvas();
+  window.addEventListener('resize', sizeCanvas);
+
+  const stitches = [];
+  const STITCH_LIFE = 1400;      // ms
+  const MIN_DIST = 26;           // px between stitches
+  const MAX_STITCHES = 90;
+  let lastX = null, lastY = null;
+  let flip = 1;                  // alternates stitch direction for a woven look
+
+  window.addEventListener('mousemove', (e) => {
+    if (window.__inPixelTrailZone) return; // let the pixel trail own that section
+    const x = e.clientX, y = e.clientY;
+    if (lastX === null) { lastX = x; lastY = y; return; }
+    const dx = x - lastX, dy = y - lastY;
+    const dist = Math.hypot(dx, dy);
+    if (dist >= MIN_DIST) {
+      const angle = Math.atan2(dy, dx);
+      stitches.push({ x, y, angle, born: performance.now(), flip });
+      flip *= -1;
+      lastX = x; lastY = y;
+      if (stitches.length > MAX_STITCHES) stitches.shift();
+    }
+  }, { passive: true });
+
+  function draw() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    const now = performance.now();
+    for (let i = stitches.length - 1; i >= 0; i--) {
+      const s = stitches[i];
+      const age = now - s.born;
+      if (age > STITCH_LIFE) { stitches.splice(i, 1); continue; }
+      const t = age / STITCH_LIFE;
+      const alpha = (1 - t) * 0.85;
+      const len = 14;
+      // Perpendicular to motion, with a slight slant that flips each stitch — reads as chain / whip stitch
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle + Math.PI / 2 + (s.flip * 0.35));
+      ctx.strokeStyle = `rgba(193, 85, 42, ${alpha})`;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-len / 2, 0);
+      ctx.lineTo(len / 2, 0);
+      ctx.stroke();
+      // Tiny thread-loop dot at the head
+      ctx.fillStyle = `rgba(199, 154, 60, ${alpha * 0.9})`;
+      ctx.beginPath();
+      ctx.arc(len / 2, 0, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ============================================================
+   9. PIXELATED CURSOR TRAIL (scoped to parallax break)
+   Ported from the Framer PixelatedCursorTrail component:
+   a chain of N pixel squares follows the cursor with spring
+   physics — first pixel springs toward the mouse, each next
+   pixel springs toward the one ahead of it. Only active while
+   the mouse is inside the parallax break section; the stitch
+   cursor above yields to this one in the same zone.
+   ============================================================ */
+(function initPixelTrail() {
+  const section = document.getElementById('parallaxBreak');
+  if (!section) return;
+  const isTouch = matchMedia('(hover: none), (pointer: coarse)').matches;
+  const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (isTouch || prefersReduced) return;
+
+  // Config — mirroring the Framer defaults, tuned to the section's palette
+  const PIXEL_COUNT = 28;
+  const PIXEL_SIZE = 9;
+  const SPACING = 14;
+  const STIFFNESS = 0.22;
+  const DAMPING = 0.55;
+  const COLOR = { r: 199, g: 154, b: 60 }; // gold, reads against the dark bg
+  const FADE_IN = 0.09;
+  const FADE_OUT = 0.035;
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'pixel-trail-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  section.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function sizeCanvas() {
+    const rect = section.getBoundingClientRect();
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+  }
+  sizeCanvas();
+  window.addEventListener('resize', sizeCanvas);
+
+  let cursorX = -1000, cursorY = -1000;
+  let inside = false;
+  let activity = 0;
+  let rafId = null;
+
+  const trail = Array.from({ length: PIXEL_COUNT }, () => ({
+    x: -1000, y: -1000, vx: 0, vy: 0
+  }));
+
+  function updateCursor(e) {
+    const rect = section.getBoundingClientRect();
+    cursorX = e.clientX - rect.left;
+    cursorY = e.clientY - rect.top;
+  }
+
+  section.addEventListener('mouseenter', (e) => {
+    inside = true;
+    window.__inPixelTrailZone = true;
+    updateCursor(e);
+    // Seed the trail at cursor on first entry so it doesn't snake in from off-screen
+    if (trail[0].x < -500) {
+      trail.forEach(p => { p.x = cursorX; p.y = cursorY; p.vx = 0; p.vy = 0; });
+    }
+    if (!rafId) rafId = requestAnimationFrame(animate);
+  });
+  section.addEventListener('mouseleave', () => {
+    inside = false;
+    window.__inPixelTrailZone = false;
+  });
+  section.addEventListener('mousemove', (e) => { if (inside) updateCursor(e); });
+
+  function animate() {
+    // Activity fade — brings trail in quickly on entry, decays slowly on exit
+    const target = inside ? 1 : 0;
+    if (activity < target) activity = Math.min(target, activity + FADE_IN);
+    else if (activity > target) activity = Math.max(target, activity - FADE_OUT);
+
+    // Spring physics — first pixel to cursor, each next to the one ahead
+    const head = trail[0];
+    if (head) {
+      head.vx += (cursorX - head.x) * STIFFNESS;
+      head.vy += (cursorY - head.y) * STIFFNESS;
+      head.vx *= DAMPING;
+      head.vy *= DAMPING;
+      head.x += head.vx;
+      head.y += head.vy;
+    }
+    for (let i = 1; i < trail.length; i++) {
+      const prev = trail[i - 1], curr = trail[i];
+      const dx = prev.x - curr.x, dy = prev.y - curr.y;
+      const dist = Math.hypot(dx, dy);
+      curr.vx += dx * STIFFNESS;
+      curr.vy += dy * STIFFNESS;
+      curr.vx *= DAMPING;
+      curr.vy *= DAMPING;
+      curr.x += curr.vx;
+      curr.y += curr.vy;
+      if (dist > SPACING) {
+        const ratio = (dist - SPACING) / dist * 0.5;
+        curr.x += dx * ratio;
+        curr.y += dy * ratio;
+      }
+    }
+
+    // Draw
+    const w = canvas.width / dpr, h = canvas.height / dpr;
+    ctx.clearRect(0, 0, w, h);
+    if (activity > 0.008) {
+      for (let i = 0; i < trail.length; i++) {
+        const p = trail[i];
+        const progress = i / PIXEL_COUNT;
+        const opacity = (1 - progress) * activity;
+        const size = PIXEL_SIZE * (1 - progress * 0.55);
+        if (opacity < 0.02) continue;
+        ctx.fillStyle = `rgba(${COLOR.r}, ${COLOR.g}, ${COLOR.b}, ${opacity})`;
+        // Snap to whole pixels for that crisp "pixelated" look
+        const sz = Math.max(1, Math.round(size));
+        ctx.fillRect(Math.round(p.x - sz / 2), Math.round(p.y - sz / 2), sz, sz);
+      }
+    }
+
+    if (inside || activity > 0.008) {
+      rafId = requestAnimationFrame(animate);
+    } else {
+      rafId = null;
+    }
+  }
+})();
 </script>
 </body>
 </html>
